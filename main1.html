@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schedy - CPU Scheduling Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    width: 100vw;
+    box-sizing: border-box;
+    color: #fff;
+    position: relative;
+    background: linear-gradient(120deg, #22223b 50%, #9f86c0 100%);
+    overflow-x: hidden;
+  }
+  /* Awesome animated background blobs */
+  .bg-blobs {
+    z-index: 0;
+    position: absolute;
+    top: 0; left: 0; width: 100vw; height: 220vh; pointer-events: none;
+    overflow: hidden;
+  }
+  .blob {
+    position: absolute; border-radius: 50%;
+    filter: blur(90px); opacity: 0.4; animation: moveblob 18s linear infinite alternate;
+    mix-blend-mode: screen;
+  }
+  .blob1 {
+    width: 500px; height: 460px;
+    background: #fbb13c;
+    top: -130px; left: -120px;
+    animation-delay: 0s;
+  }
+  .blob2 {
+    width: 390px; height: 410px;
+    background: #3a86ff;
+    top: 250px; left: 62vw;
+    animation-delay: 4s;
+  }
+  .blob3 {
+    width: 370px; height: 370px;
+    background: #f72585;
+    top: 78vh; left: 13vw;
+    animation-delay: 7s;
+  }
+  @keyframes moveblob {
+    0%   { transform: scale(1) translateY(0px);}
+    100% { transform: scale(1.2) translateY(70px);}
+  }
+  .site-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100vw; min-height: 100vh;
+    padding-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 {
+    margin: 0 auto 32px auto;
+    font-size: 2.8rem;
+    color: #ffd166;
+    letter-spacing: 3px;
+    text-shadow: 0 5px 32px #000a, 0 1px 0 #5f4d7c80;
+    text-align: center;
+    font-weight: bold;
+    line-height: 1.08;
+  }
+  .main-cardbox {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+    width: 98vw;
+    max-width: 1200px;
+    margin: 0 auto 54px auto;
+  }
+  .card-row {
+    display: flex;
+    gap: 38px;
+    width: 100%;
+    justify-content: center;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .main-card {
+    background: rgba(25, 16, 55, 0.92);
+    margin: 0 auto;
+    border-radius: 28px;
+    padding: 38px 35px 34px 35px;
+    box-shadow: 0 14px 54px 0 #312b5880, 0 3px 36px #0002;
+    width: 360px;
+    min-height: 410px;
+    backdrop-filter: blur(20px) saturate(120%);
+    transition: box-shadow 0.3s, transform 0.24s;
+    border: 2px solid #d4bfff50;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+    overflow: visible;
+  }
+  .main-card.long {
+    min-height: 510px;
+    justify-content: flex-start;
+  }
+  .main-card:hover {
+    box-shadow: 0 24px 80px 0 #724ede5c, 0 8px 26px #0005;
+    transform: translateY(-5px) scale(1.01);
+  }
+  .main-card h2 {
+    margin-bottom: 22px;
+    font-size: 1.35em;
+    color: #fbb13c;
+    letter-spacing: 2px;
+    text-align: center;
+    font-weight: 700;
+    text-shadow: 0 2px 10px #271744d4;
+  }
+  /* --- Sections --- */
+  .section-title {
+    margin-bottom: 18px;
+    font-size: 1.1em;
+    color: #ffb43a;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    text-shadow: 0 2px 8px #765aac50;
+    margin-top: 0;
+  }
+  /* Scheduling Process Grid */
+  .sched-options {
+    width: 100%;
+    margin: 0 0 23px 0;
+  }
+  .sched-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px 22px;
+    margin-bottom: 16px;
+  }
+  .sched-radio-group {
+    background: rgba(67, 48, 112, 0.25);
+    border-radius: 7px;
+    padding: 15px 15px 10px 15px;
+    min-width: 125px;
+    min-height: 102px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    box-shadow: 0 1px 10px #130e1c25;
+  }
+  .sched-radio-group > h4 {
+    margin: 0 0 8px 0;
+    color: #ffe17b;
+    font-size: 1.04em;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 8px #241e4799;
+  }
+  .sched-radio-group label {
+    display: flex;
+    align-items: center;
+    color: #fff6;
+    font-size: 1em;
+    font-weight: 500;
+    margin-bottom: 7px;
+    cursor: pointer;
+  }
+  .sched-radio-group input[type="radio"] {
+    accent-color: #fcb13c;
+    margin-right: 9px;
+    transform: scale(1.12);
+    background: #fff2;
+  }
+  .metrics {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 18px 0 18px 0;
+  }
+  .metric {
+    background: linear-gradient(130deg, #3a2954 60%, #ffd166b0 180%);
+    border: 2.5px solid #ffd166;
+    border-radius: 13px;
+    padding: 17px 22px;
+    font-weight: 700;
+    color: #ffd166;
+    font-size: 1.12em;
+    box-shadow: 0 3px 36px #2228, 0 2px 8px #ffd16640;
+    transition: transform 0.22s, background 0.18s;
+    letter-spacing: .5px;
+  }
+  .metric:hover {
+    transform: scale(1.12) rotate(-2deg);
+    background: #ffd166d1;
+    color: #381c4f;
+  }
+  /* Table, Form, Inputs, Dropdowns */
+  .input-group {
+    margin-bottom: 17px;
+    width: 100%;
+    text-align: center;
+    color: #fff;
+  }
+  .input-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #ffd166;
+    font-size: 1em;
+    font-weight: 600;
+    letter-spacing: .7px;
+  }
+  input[type="number"], input[type="text"] {
+    padding: 11px 12px;
+    border: 1.6px solid #ffd16655;
+    background: #2510496e;
+    color: #ffd166;
+    border-radius: 8px;
+    font-size: 1em;
+    font-family: inherit;
+    width: 85px;
+    margin: 0 6px 12px 0;
+    outline: none;
+    font-weight: 600;
+    box-shadow: 0 1px 5px #11061e33;
+    transition: border 0.3s, background 0.2s;
+  }
+  input[type="number"]:focus, input[type="text"]:focus { border-color: #ffd166; background: #321e5a; }
+  select {
+    padding: 9px 18px 8px 13px;
+    border-radius: 8px;
+    background: #321c4a;
+    border: 2px solid #ffd16633;
+    color: #ffd166;
+    font-weight: 600;
+    font-size: 1em;
+    margin-left: 7px;
+    box-shadow: 0 1px 8px #20141f55;
+    outline: none;
+  }
+  table {
+    margin: 15px auto 14px auto;
+    border-collapse: collapse;
+    width: 98%;
+    color: #fff;
+    background: #40297da0;
+    border-radius: 13px;
+    box-shadow: 0 2px 23px #0004;
+    overflow: hidden;
+  }
+  th, td { border: 1.3px solid #8b72c9; padding: 11px 7px; text-align: center; }
+  th {
+    background: linear-gradient(120deg, #ffd166 40%, #fff1c1 100%);
+    color: #321d47;
+    font-size: 1.1em;
+    box-shadow: 0 2.5px 0 #ffecb0;
+    letter-spacing: 1.2px;
+    border-bottom: 2.8px solid #ffd16680;
+  }
+  td input {
+    width: 68px; color: #ffd166; background: #321e5a;
+    border: 1.5px solid #ffd16644;
+    text-align: center;
+    border-radius: 6px;
+    margin: 0;
+    font-size: 0.97em;
+  }
+  /* Buttons */
+  button {
+    background: linear-gradient(127deg, #ffd166 60%, #ffecb5 140%);
+    color: #391a22;
+    border: none;
+    padding: 13px 38px;
+    margin: 8px 7px 2px 7px;
+    border-radius: 13px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.15em;
+    box-shadow: 0 2px 12px #ffd16622;
+    letter-spacing: 1px;
+    transition: background 0.17s, box-shadow 0.13s, transform 0.18s;
+  }
+  button:active { transform: scale(0.98); }
+  button:hover { background: #ffe287; box-shadow: 0 4px 24px #ffd16659; color: #0e1319; }
+  /* Results / Output Section */
+  .output-section {
+    margin: 28px auto 0 auto;
+    width: 96vw;
+    max-width: 1080px;
+    position: relative;
+    z-index: 4;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .output-box {
+    background: rgba(25, 20, 43, 0.91);
+    border-radius: 17px;
+    padding: 28px 24px 32px 24px;
+    width: 99vw;
+    max-width: 700px;
+    min-height: 90px;
+    text-align: center;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 36px 0 #482b6a40, 0 1.5px 10px #ffd16619;
+    font-size: 1.22em;
+    font-weight: 500;
+    color: #ffd166;
+    border: 1.3px solid #ffd16636;
+    text-shadow: 0 2px 8px #332a5ab0;
+    letter-spacing: 1px;
+  }
+  .output-box .gantt-container { overflow-x: auto; margin-top: 24px;}
+  .gantt-container {
+    overflow-x: auto;
+    overflow-y: visible;
+    white-space: nowrap;
+    padding: 32px 6px 12px 6px;
+    min-height: 60px;
+    border: 1px solid #ffd16655;
+    border-radius: 8px;
+    background: rgba(255, 209, 102, 0.1);
+}
+.gantt-block {
+    display: inline-block;
+    margin: 2px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 1.08em;
+    color: #000;
+    position: relative;
+}
+
+  .start-label, .end-label {
+    position: absolute;
+    top: -27px;
+    color: #ffd166;
+    font-weight: bold;
+    font-size: 1em;
+  }
+  .start-label { left: 0; }
+  .end-label { right: 0; }
+  @media (max-width: 1100px) {
+    .main-cardbox, .output-section {max-width:99vw!important;}
+    .main-card {min-width:320px!important;}
+  }
+  @media (max-width: 900px) {
+    .card-row {flex-direction:column;align-items:center;}
+    .main-card {width:96vw; max-width:430px;}
+    .output-box {width:98vw;}
+  }
+  #ready-queue-box {
+    margin-top: 18px;
+  }
+
+  .readyqueue-container {
+    display: flex;
+    overflow-x: auto;
+    padding: 6px 0;
+  }
+
+  .hidden { display:none; }
+  .small-btn {
+    padding:8px 12px;
+    font-size:0.95em;
+    border-radius:10px;
+    margin:6px;
+  }
+  .export-row { display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:8px;}
+  #ganttChartContainer, #readyQueueContainer {
+  overflow-x: visible;
+  white-space: nowrap;
+}
+
+  /* Professional UI override */
+  :root {
+    --page-bg: #0b1120;
+    --card-bg: rgba(15, 23, 42, 0.88);
+    --card-soft: rgba(30, 41, 59, 0.74);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f8fafc;
+    --muted: #a8b3c7;
+    --primary: #38bdf8;
+    --primary-dark: #2563eb;
+    --accent: #22c55e;
+  }
+
+  body {
+    background:
+      linear-gradient(rgba(11, 17, 32, 0.86), rgba(11, 17, 32, 0.94)),
+      url("bgimg.jpeg") center/cover fixed no-repeat !important;
+    color: var(--text);
+  }
+
+  .bg-blobs { display: none; }
+
+  .site-wrapper {
+    width: min(1240px, calc(100% - 28px));
+    padding: 28px 0 46px;
+    margin: 0 auto;
+    align-items: center;
+  }
+
+  h1 {
+    width: min(1120px, 100%);
+    margin: 0 0 28px;
+    padding: 26px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background:
+      radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 22rem),
+      rgba(15, 23, 42, 0.78);
+    color: var(--text);
+    text-shadow: none;
+    letter-spacing: -0.02em;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(18px);
+  }
+
+  h1 span {
+    color: var(--muted) !important;
+  }
+
+  .main-cardbox {
+    width: min(1120px, 100%);
+    gap: 24px;
+    align-items: center;
+  }
+
+  .card-row {
+    width: 100%;
+    gap: 22px !important;
+    justify-content: center !important;
+    align-items: stretch;
+  }
+
+  .main-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(18px);
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card-row:first-child .main-card {
+    width: min(980px, 100%) !important;
+    max-width: 980px !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  .main-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.42);
+    box-shadow: 0 24px 65px rgba(0, 0, 0, 0.36);
+  }
+
+  .main-card h2,
+  .section-title {
+    color: var(--primary) !important;
+    text-shadow: none;
+    letter-spacing: 0.02em;
+  }
+
+  .sched-radio-group,
+  table,
+  .output-box,
+  .gantt-container {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+
+  .sched-radio-group h4,
+  .input-label {
+    color: #bae6fd;
+    text-shadow: none;
+  }
+
+  .sched-radio-group label {
+    color: #dbeafe;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  select,
+  td input {
+    background: rgba(15, 23, 42, 0.9);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+
+  input[type="number"]:focus,
+  input[type="text"]:focus,
+  select:focus,
+  td input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.14);
+    background: rgba(15, 23, 42, 0.96);
+  }
+
+  th {
+    background: rgba(56, 189, 248, 0.16);
+    color: #e0f2fe;
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  td {
+    border-color: var(--border);
+  }
+
+  button,
+  .small-btn {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 14px 30px rgba(37, 99, 235, 0.22);
+  }
+
+  button:hover,
+  .small-btn:hover {
+    background: linear-gradient(135deg, #60d6ff, #2d6df0);
+    color: #fff;
+  }
+
+  .metric {
+    background: rgba(56, 189, 248, 0.1);
+    color: #bae6fd;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    box-shadow: none;
+  }
+
+  .metric:hover {
+    background: rgba(56, 189, 248, 0.16);
+    color: #fff;
+    transform: translateY(-2px);
+  }
+
+  .output-box {
+    color: var(--text);
+    text-shadow: none;
+  }
+
+  .gantt-block {
+    color: #0f172a;
+  }
+
+  .start-label,
+  .end-label {
+    color: #bae6fd;
+  }
+
+  ol {
+    color: #dbeafe;
+    line-height: 1.75;
+  }
+
+  .highlight {
+    color: #bae6fd;
+    font-weight: 800;
+  }
+
+  @media (max-width: 900px) {
+    .site-wrapper,
+    .main-cardbox,
+    h1 {
+      width: min(100% - 20px, 1120px);
+    }
+
+    .main-card,
+    .card-row:first-child .main-card {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+  }
+
+</style>
+
+<!-- External libraries used for export (jsPDF + autotable + XLSX + docx + FileSaver) -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.7.0/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.1.0/docx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+
+</head>
+<body>
+  <div class="bg-blobs">
+    <div class="blob blob1"></div>
+    <div class="blob blob2"></div>
+    <div class="blob blob3"></div>
+  </div>
+
+  <div class="site-wrapper">
+    <h1>Welcome to Schedy.!!<br>
+      <span style="font-size:.64em;font-weight:400;letter-spacing:1px;color:#ffd166cc;">
+        CPU Scheduling Visualizer
+      </span>
+    </h1>
+
+    <div class="main-cardbox">
+
+      <!-- 🟨 Guidelines first -->
+      <div class="card-row">
+        <div class="main-card long" style="min-width:80%;max-width:650px;">
+          <h2 class="section-title" style="text-align:left;">How to Use (Guidelines)</h2>
+          <ol>
+            <li>Select your preferred process scheduling algorithm.</li>
+            <li>Enter the total number of processes, and fill all tables properly.</li>
+            <li>Press <span style="color:#ffd166">Start Calculation</span> to view results, metrics and Gantt chart.</li>
+            <li>You can view formulas and process-wise tables below.</li>
+            <li>Video explanation, time quantum & priority order selection, as applicable.</li>
+             <li>Optional: You can download the results in pdf,wordpad or in excel format.</li>
+          </ol>
+          <ol>
+          <h2 class="section-title" style="text-align:left;">Full form</h2>
+            <li><span class="highlight">RR</span> - Round Robin</li>
+            <li><span class="highlight">FCFS</span> - First Come First Serve</li>
+            <li><span class="highlight">SJF</span> - Shortest Job First</li>
+            <li><span class="highlight">AWT</span> - Average Waiting Time</li>
+            <li><span class="highlight">ATAT</span> - Average Turn Around Time</li>
+            <li><span class="highlight">RT</span> - Response Time</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- 🟩 Select Algorithm + Process Details side-by-side -->
+      <div class="card-row" style="display: flex; gap: 25px; flex-wrap: wrap; justify-content: center;">
+
+        <!-- Select Algorithm -->
+        <div class="main-card" style="flex: 1 1 420px; min-width: 380px;">
+          <h2 class="section-title">Select Algorithm</h2>
+          <div class="sched-options">
+            <div class="sched-grid">
+              <div class="sched-radio-group">
+                <h4>Preemptive</h4>
+                <label><input type="radio" name="schedule" value="RR">Round Robin (RR)</label>
+                <label><input type="radio" name="schedule" value="SJF">Preemptive SJF</label>
+                <label><input type="radio" name="schedule" value="Priority">Preemptive Priority</label>
+              </div>
+              <div class="sched-radio-group">
+                <h4>Non-Preemptive</h4>
+                <label><input type="radio" name="schedule" value="FCFS">FCFS</label>
+                <label><input type="radio" name="schedule" value="SJFnp">Non-Preemptive SJF</label>
+                <label><input type="radio" name="schedule" value="Prioritynp">Non-Preemptive Priority</label>
+              </div>
+            </div>
+
+            <!-- Time Quantum (RR ke neeche hi khulega) -->
+            <div id="timeQuantumBox" class="hidden input-group">
+              <span class="input-label">Time Quantum</span>
+              <input type="number" id="timeQuantum" min="1" value="2" style="width:55px;">
+            </div>
+
+            <!-- Priority Order -->
+            <div id="priorityOrderBox" class="hidden input-group">
+              <span class="input-label">Select Priority Order</span>
+              <select id="priorityOrder">
+                <option value="High">High to Low</option>
+                <option value="Low">Low to High</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin:16px 0 0 0; text-align:center;">
+            <label style="font-size:1em; color:#ffd166de;">Watch Explanation</label>
+            <label class="switch">
+              <input type="checkbox" id="watchVideoToggle">
+              <span class="sliderRound"></span>
+            </label>
+          </div>
+          <div id="videoBox" class="hidden" style="width:100%; margin-top:10px;">
+            <iframe id="algoVideo" src="" allowfullscreen style="width:100%;min-height:170px;border-radius:12px;box-shadow:0 6px 30px #181;"></iframe>
+          </div>
+        </div>
+
+        <!-- Process Details -->
+        <div class="main-card" style="flex: 1 1 420px; min-width: 380px;">
+          <h2 class="section-title"> Enter Process Details</h2>
+          <div class="input-group">
+            <span class="input-label">Enter Number of Processes</span>
+            <input type="number" id="numProcesses" min="1" placeholder="Number of processes">
+            <button id="generateTable">Generate Table</button>
+          </div>
+          <div class="input-group">
+            <span class="input-label">Enter the Process Details</span>
+            <table id="processTable">
+              <tr><th>PID</th><th>AT</th><th>BT</th><th>Priority</th></tr>
+            </table>
+          </div>
+          <button id="startBtn">Start Calculation</button>
+          <div class="metrics">
+            <div class="metric" id="atan-metric">ATAT: </div>
+            <div class="metric" id="awt-metric">AWT: </div>
+            <div class="metric" id="rt-metric">RT: </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 🟥 Outputs -->
+      <div class="card-row">
+        <div class="main-card long" style="min-width:90%;max-width:850px;">
+          <h2 class="section-title" style="text-align:left;">04. Outputs</h2>
+          <div class="output-section">
+            <div id="pdfContent">
+              <div id="exportContainer">
+            <div class="output-box" id="gantt-chart-box">
+              GANTT CHART<br>
+              <div class="gantt-container" id="ganttContainer"></div>
+             </div>
+            <div class="output-box" id="ready-queue-box">
+              Ready Queue Timeline<br>
+              <div class="readyqueue-container" id="readyQueueContainer"></div>
+            </div>
+             <div class="output-box" id="output-table-box">OUTPUT TABLE</div>
+            <div class="output-box" id="formula-box">FORMULA USED</div>
+            <!-- Export Buttons -->
+            <div class="export-row" style="width:100%; margin-top:6px;">
+               
+              <button id="downloadPDF" class="small-btn">Download PDF</button>
+              <button id="downloadExcel" class="hidden" type="hidden"></button>
+     
+
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<!--/site-wrapper-->
+<script>
+  // small utility
+  function $(s){return document.querySelector(s);}
+
+  // Slider & extra options logic
+  const radios = document.querySelectorAll('input[name="schedule"]');
+  const priorityBox = document.getElementById('priorityOrderBox');
+  const timeQuantumBox = document.getElementById('timeQuantumBox');
+  const videoBox = document.getElementById('videoBox');
+  const videoFrame = document.getElementById('algoVideo');
+  const watchToggle = document.getElementById('watchVideoToggle');
+
+  function updateExtraOptions() {
+    const selectedRadio = document.querySelector('input[name="schedule"]:checked');
+    if(!selectedRadio) return;
+    const algo = selectedRadio.value;
+    if(algo.toLowerCase().includes('priority')) priorityBox.classList.remove('hidden');
+    else priorityBox.classList.add('hidden');
+    if(algo === 'RR') timeQuantumBox.classList.remove('hidden');
+    else timeQuantumBox.classList.add('hidden');
+  }
+  function updateVideo() {
+    const selectedRadio = document.querySelector('input[name="schedule"]:checked');
+    if(!selectedRadio) return;
+    const selected = selectedRadio.value.toLowerCase();
+    let videoUrl = "";
+    switch(selected){
+      case 'rr': videoUrl = "https://www.youtube.com/embed/6PEyXwdxeIc?si=A1cBumDLeJvHw0w"; break;
+      case 'fcfs': videoUrl = "https://www.youtube.com/embed/vlc0Ea4ID9s?si=EFPebN8sbeLyzPX_"; break;
+      case 'sjf': videoUrl = "https://www.youtube.com/embed/7O3EcvobP7s?si=KKTA7kyflcWDBYYt"; break;
+      case 'sjfnp': videoUrl = "https://www.youtube.com/embed/Bm2EmV5QBzg?si=BhZRitrF0sxoSqiK"; break;
+      case 'priority': videoUrl = "https://www.youtube.com/embed/A860nFJ0FsA?si=qT6h3cqy1WchvgKB"; break;
+      case 'prioritynp': videoUrl = "https://www.youtube.com/embed/zicG-txvrU0?si=4eDfNT5PB4O1-rCb"; break;
+    }
+    if(watchToggle.checked && videoUrl){ videoFrame.src = videoUrl; videoBox.classList.remove('hidden'); }
+    else { videoFrame.src = ""; videoBox.classList.add('hidden'); }
+  }
+
+  watchToggle.addEventListener('change', updateVideo);
+
+  // Dynamic table logic
+  const generateBtn = document.getElementById('generateTable');
+  const processTable = document.getElementById('processTable');
+  const numProcessesInput = document.getElementById('numProcesses');
+  function updatePriorityColumn() {
+    const usePriority = isPriorityAlgorithm();
+    const rows = Array.from(processTable.querySelectorAll('tr')).slice(1);
+    rows.forEach(r => {
+      const prInput = r.cells[3].querySelector('input');
+      if(usePriority){
+        prInput.removeAttribute('readonly');
+        if(prInput.value === "0") prInput.value = "";
+      } else {
+        prInput.setAttribute('readonly', true);
+        prInput.value = 0;
+      }
+    });
+  }
+  radios.forEach(radio => radio.addEventListener('change', () => {
+    updateExtraOptions();
+    updateVideo();
+    updatePriorityColumn();
+  }));
+
+  function isPriorityAlgorithm() {
+    const selected = document.querySelector('input[name="schedule"]:checked');
+    if(!selected) return false;
+    return selected.value.toLowerCase().includes('priority');
+  }
+  function generateProcessTable() {
+    const selectedAlgo = document.querySelector('input[name="schedule"]:checked');
+    if(!selectedAlgo){ alert("Select scheduling algorithm first!"); return; }
+    const num = parseInt(numProcessesInput.value);
+    if(isNaN(num) || num < 1) { alert("Enter valid number of processes!"); return; }
+    const usePriority = isPriorityAlgorithm();
+    processTable.innerHTML = `<tr><th>PID</th><th>AT</th><th>BT</th><th>Priority</th></tr>`;
+    for(let i=1; i<=num; i++){
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>P${i}</td>
+                       <td><input size="2" value=""></td>
+                       <td><input size="2" value=""></td>
+                       <td><input size="2" value="${usePriority ? '' : 0}" ${usePriority ? '' : 'readonly'}></td>`;
+      processTable.appendChild(row);
+    }
+  }
+  generateBtn.addEventListener('click', generateProcessTable);
+
+  // ===== CPU Scheduling Logic and UI/Output =====
+  function displayMetrics({waiting, turnaround, response}){
+    document.getElementById('atan-metric').innerText = "ATAT: " + (turnaround.reduce((a,b)=>a+b,0)/turnaround.length).toFixed(2);
+    document.getElementById('awt-metric').innerText = "AWT: " + (waiting.reduce((a,b)=>a+b,0)/waiting.length).toFixed(2);
+    document.getElementById('rt-metric').innerText = "RT: " + (response.reduce((a,b)=>a+b,0)/response.length).toFixed(2);
+  }
+
+  function drawGanttChart(executionOrder, burstTimes, startTimes) {
+  const target = document.getElementById('ganttContainer');
+  target.innerHTML = "";
+  const pidColors = {};
+  const colorPalette = ['#ff6b6b','#4ecdc4','#45b7d1','#f9ca24','#f0932b','#eb4d4b','#6c5ce7','#a29bfe','#fd79a8','#e17055'];
+
+  // Build schedule from executionOrder, burstTimes, and startTimes
+  let schedule = executionOrder.map((pid, i) => ({
+    pid,
+    start: startTimes[i],
+    end: startTimes[i] + burstTimes[i]
+  }));
+
+  // Sort schedule by start time
+  schedule.sort((a, b) => a.start - b.start);
+
+  let timeCursor = 0;
+
+  for (let i = 0; i < schedule.length; i++) {
+    const { pid, start, end } = schedule[i];
+
+    // 🟨 Add idle block if CPU is free before this process starts
+    if (start > timeCursor) {
+      const idleBlock = document.createElement('div');
+      idleBlock.className = "gantt-block";
+      idleBlock.style.backgroundColor = "#999"; // grey for idle
+      idleBlock.style.color = "#000";
+      idleBlock.style.minWidth = ((start - timeCursor) * 18) + "px";
+      idleBlock.innerText = "Idle";
+
+      const startLbl = document.createElement('span');
+      startLbl.className = "start-label";
+      startLbl.innerText = timeCursor;
+      idleBlock.appendChild(startLbl);
+
+      const endLbl = document.createElement('span');
+      endLbl.className = "end-label";
+      endLbl.innerText = start;
+      idleBlock.appendChild(endLbl);
+
+      target.appendChild(idleBlock);
+      timeCursor = start;
+    }
+
+    // 🎨 Assign random color for process if not yet assigned
+    if (!pidColors[pid]) {
+      pidColors[pid] = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+    }
+
+    // 🟩 Normal process block
+    const block = document.createElement('div');
+    block.className = "gantt-block";
+    block.style.backgroundColor = pidColors[pid];
+    block.style.color = "#000";
+    block.style.minWidth = ((end - start) * 18) + "px";
+    block.innerText = pid;
+
+    const startLbl = document.createElement('span');
+    startLbl.className = "start-label";
+    startLbl.innerText = start;
+    block.appendChild(startLbl);
+
+    const endLbl = document.createElement('span');
+    endLbl.className = "end-label";
+    endLbl.innerText = end;
+    block.appendChild(endLbl);
+
+    target.appendChild(block);
+    timeCursor = end;
+  }
+}
+
+  function drawReadyQueue(readyQueueTimeline) {
+    const container = document.getElementById('readyQueueContainer');
+    container.innerHTML = "";
+    container.style.display = "flex";
+    container.style.alignItems = "center";
+    container.style.height = "45px";
+    container.style.overflowX = "auto";
+
+    readyQueueTimeline.forEach((queue, i) => {
+        const block = document.createElement('div');
+        block.style.minWidth = "48px";
+        block.style.height = "38px";
+        block.style.marginRight = "3px";
+        block.style.display = "flex";
+        block.style.justifyContent = "center";
+        block.style.alignItems = "center";
+        block.style.fontSize = "1em";
+        block.style.fontWeight = "700";
+        block.style.border = "1.3px solid #37d5cb";
+        block.style.background = (queue[0] === "Idle" ? "#859ba8" : "#36d7b7");
+        block.style.color = "#222";
+        block.style.borderRadius = "7px";
+        block.innerText = queue[0];
+        container.appendChild(block);
+    });
+  }
+
+  // lastResult - stored after each run, used by export functions
+  window.lastResult = null;
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    const selectedAlgo = document.querySelector('input[name="schedule"]:checked');
+    if(!selectedAlgo){ alert("Select a scheduling algorithm!"); return; }
+    const algo = selectedAlgo.value;
+    const rows = Array.from(processTable.querySelectorAll('tr')).slice(1);
+    if(rows.length === 0){ alert("Generate process table first!"); return; }
+    let at=[], bt=[], pr=[], pids=[];
+    for(let r of rows){
+      const inputs = r.querySelectorAll('input');
+      const a = parseFloat(inputs[0].value);
+      const b = parseFloat(inputs[1].value);
+      let prio = parseInt(inputs[2].value) || 0;
+      if(algo !== "Priority" && algo !== "Prioritynp"){ prio = 0; inputs[2].value = 0; }
+      if(isNaN(a) || isNaN(b)){ alert("Enter valid AT & BT!"); return; }
+      at.push(a); bt.push(b); pr.push(prio); pids.push(r.cells[0].innerText);
+    }
+
+    // sort input by AT to maintain consistency for FCFS and non-preemptive algorithms
+    // We'll keep arrays aligned: create index order by arrival then keep everything in original pids ordering for outputs.
+    // For algorithms we will use native arrays (positions correspond to indices).
+
+    let result;
+    try {
+      switch(algo){
+        case 'FCFS': result = fcfs(at, bt, pids); break;
+        case 'SJFnp': result = sjfNP(at, bt, pids); break;
+        case 'SJF': result = sjfP(at, bt, pids); break;
+        case 'RR':
+          const q = parseInt(document.getElementById('timeQuantum').value) || 2;
+          result = rr(at, bt, q, pids);
+          break;
+        case 'Prioritynp': result = priorityNP(at, bt, pr, pids); break;
+        case 'Priority': result = priorityP(at, bt, pr, pids); break;
+        default: alert("Algorithm not implemented"); return;
+      }
+    } catch(e) {
+      alert("Error running algorithm: " + e);
+      console.error(e);
+      return;
+    }
+
+    // If algorithm didn't provide readyQueueTimeline, generate a simple per-block timeline from executionOrder & burstTimes
+    if(!result.readyQueueTimeline) {
+      // build timeline as each block one entry
+      result.readyQueueTimeline = result.executionOrder.map(pid => [pid]);
+    }
+
+    // compute process-level outputs for table in consistent ordering pids
+    // Many algorithms return waiting, turnaround, response arrays corresponding to original pids indices
+    displayMetrics(result);
+    drawGanttChart(result.executionOrder, result.burstTimes, result.startTimes);
+    drawReadyQueue(result.readyQueueTimeline);
+
+    // Display output table (process-level)
+    let tableHTML = "<table style='margin:12px auto;width:98%;'><tr><th>PID</th><th>AT</th><th>BT</th><th>WT</th><th>TAT</th><th>RT</th>" + (pr.some(x=>x!==0)?"<th>Priority</th>":"") + "</tr>";
+    for(let i=0; i<pids.length; i++){
+      tableHTML += `<tr><td>${pids[i]}</td><td>${at[i]}</td><td>${bt[i]}</td><td>${result.waiting[i]}</td><td>${result.turnaround[i]}</td><td>${result.response[i]}</td>${pr.some(x=>x!==0)?`<td>${pr[i]}</td>`:""}</tr>`;
+    }
+    tableHTML += "</table>";
+    document.getElementById('output-table-box').innerHTML = "<b>Process Output Table</b><br>" + tableHTML;
+
+    // Formula Section
+    document.getElementById('formula-box').innerHTML = `
+    <b>Formulas Used:</b><br>
+    <b>WT</b> = Waiting Time<br>
+    <b>TAT</b> = Turn Around Time<br>
+    <b>RT</b> = Response Time<br><br>
+    <b>WT</b> = TAT - BT<br>
+    <b>TAT</b> = Completion Time - Arrival Time<br>
+    <b>RT</b> = First Response Time - Arrival Time
+    `;
+
+    // store lastResult with details useful for exporting
+    window.lastResult = {
+      pids: pids.slice(),
+      at: at.slice(),
+      bt: bt.slice(),
+      pr: pr.slice(),
+      waiting: result.waiting.slice(),
+      turnaround: result.turnaround.slice(),
+      response: result.response.slice(),
+      executionOrder: result.executionOrder.slice(),
+      burstTimes: result.burstTimes.slice(),
+      startTimes: result.startTimes.slice(),
+      readyQueueTimeline: result.readyQueueTimeline.slice(),
+      metrics: {
+        ATAT: (result.turnaround.reduce((a,b)=>a+b,0)/result.turnaround.length).toFixed(2),
+        AWT: (result.waiting.reduce((a,b)=>a+b,0)/result.waiting.length).toFixed(2),
+        RT: (result.response.reduce((a,b)=>a+b,0)/result.response.length).toFixed(2)
+      },
+      algo: algo,
+      timeQuantum: (algo==='RR') ? (parseInt(document.getElementById('timeQuantum').value)||2) : null,
+      priorityOrder: (isPriorityAlgorithm() ? document.getElementById('priorityOrder').value : null)
+    };
+  });
+
+  // ---- CPU Scheduling Algorithms (same as before) ----
+  function fcfs(at,bt,pids){
+    const n=at.length, wt=Array(n).fill(0), tat=Array(n).fill(0), rt=Array(n).fill(0);
+    let time=0, executionOrder=[], burstTimes=[], startTimes=[];
+    // iterate in order of arrival index order (assume pids already in input order)
+    // But FCFS should respect sorted by AT; however to keep mapping consistent, iterate by arrival order indices sorted by AT
+    const idxs = at.map((v,i)=>i).sort((a,b)=> (at[a] - at[b]) || a-b);
+    for(let k=0;k<n;k++){
+      const i = idxs[k];
+      time=Math.max(time, at[i]);
+      wt[i]=time-at[i]; rt[i]=wt[i]; tat[i]=wt[i]+bt[i];
+      startTimes.push(time);
+      time+=bt[i];
+      executionOrder.push(pids[i]); burstTimes.push(bt[i]);
+    }
+    return {waiting:wt, turnaround:tat, response:rt, executionOrder, burstTimes, startTimes};
+  }
+  function sjfNP(at,bt,pids){
+    const n=at.length, wt=Array(n).fill(0), tat=Array(n).fill(0), rt=Array(n).fill(0);
+    let done=Array(n).fill(false), time=0, completed=0, executionOrder=[], burstTimes=[], startTimes=[];
+    while(completed<n){
+      let idx=-1, min=Infinity;
+      for(let i=0;i<n;i++){ if(!done[i] && at[i]<=time && bt[i]<min){ min=bt[i]; idx=i; } }
+      if(idx==-1){ time++; continue; }
+      wt[idx]=time-at[idx]; rt[idx]=wt[idx];
+      startTimes.push(time);
+      time+=bt[idx]; tat[idx]=wt[idx]+bt[idx]; done[idx]=true; completed++;
+      executionOrder.push(pids[idx]); burstTimes.push(bt[idx]);
+    }
+    return {waiting:wt, turnaround:tat, response:rt, executionOrder, burstTimes, startTimes};
+  }
+  function sjfP(at,bt,pids){
+    const n=at.length, wt=Array(n).fill(0), tat=Array(n).fill(0), rt=Array(n).fill(-1);
+    let rem=bt.slice(), t=0, completed=0, executionOrder=[], burstTimes=[], startTimes=[];
+    while(completed<n){
+      let idx=-1, min=Infinity;
+      for(let i=0;i<n;i++){ if(at[i]<=t && rem[i]>0 && rem[i]<min){ min=rem[i]; idx=i; } }
+      if(idx==-1){ t++; continue; }
+      if(rt[idx]==-1) rt[idx]=t-at[idx];
+      startTimes.push(t);
+      rem[idx]--; t++;
+      executionOrder.push(pids[idx]); burstTimes.push(1);
+      if(rem[idx]==0){ completed++; tat[idx]=t-at[idx]; wt[idx]=tat[idx]-bt[idx]; }
+    }
+    return {waiting:wt, turnaround:tat, response:rt, executionOrder, burstTimes, startTimes};
+  }
+
+  function rr(at, bt, q, pids) {
+    const n = at.length;
+    const rem = bt.slice();
+    const wt = Array(n).fill(0);
+    const tat = Array(n).fill(0);
+    const rt = Array(n).fill(-1);
+
+    let t = 0;
+    const executionOrder = [];
+    const burstTimes = [];
+    const readyQueueTimeline = [];
+    const startTimes = [];
+
+    const readyQueue = [];
+    const completed = Array(n).fill(false);
+    let completedCount = 0;
+
+    while (completedCount < n) {
+        // Add newly arrived processes to ready queue
+        for (let i = 0; i < n; i++) {
+            if (at[i] <= t && !readyQueue.includes(i) && !completed[i]) {
+                readyQueue.push(i);
+            }
+        }
+
+        if (readyQueue.length === 0) {
+            // CPU idle
+            readyQueueTimeline.push(["Idle"]);
+            t++;
+            continue;
+        }
+
+        const idx = readyQueue.shift();
+        if (rt[idx] === -1) rt[idx] = t - at[idx];
+        const execTime = Math.min(q, rem[idx]);
+        rem[idx] -= execTime;
+
+        // Add q or rem[idx] blocks, one for each time quantum step
+        for (let i = 0; i < execTime; i++) {
+            readyQueueTimeline.push([pids[idx]]);
+        }
+
+        startTimes.push(t);
+        t += execTime;
+        executionOrder.push(pids[idx]);
+        burstTimes.push(execTime);
+
+        // Add any new arrivals **after current execution block, at new current time**
+        for (let i = 0; i < n; i++) {
+            if (at[i] > t - execTime && at[i] <= t && !readyQueue.includes(i) && !completed[i]) {
+                readyQueue.push(i);
+            }
+        }
+
+        if (rem[idx] === 0) {
+            completed[idx] = true;
+            completedCount++;
+            tat[idx] = t - at[idx];
+            wt[idx] = tat[idx] - bt[idx];
+        } else {
+            readyQueue.push(idx);
+        }
+    }
+
+    return { waiting: wt, turnaround: tat, response: rt, executionOrder, burstTimes, readyQueueTimeline, startTimes };
+  }
+
+  function priorityNP(at,bt,pr,pids){
+    const n=at.length, wt=Array(n).fill(0), tat=Array(n).fill(0), rt=Array(n).fill(0);
+    let done=Array(n).fill(false), time=0, completed=0, executionOrder=[], burstTimes=[], startTimes=[];
+    while(completed<n){
+      const priorityOrder = document.getElementById('priorityOrder').value; // "High" ya "Low"
+      let idx = -1;
+      let best = (priorityOrder === "High") ? -Infinity : Infinity;
+
+      for(let i=0;i<n;i++){
+          if(!done[i] && at[i]<=time){
+              if(priorityOrder==="High" && pr[i] > best){ best = pr[i]; idx = i; }
+              else if(priorityOrder==="Low" && pr[i] < best){ best = pr[i]; idx = i; }
+          }
+      }
+
+      if(idx==-1){ time++; continue; }
+      wt[idx]=time-at[idx]; rt[idx]=wt[idx];
+      startTimes.push(time);
+      time+=bt[idx]; tat[idx]=wt[idx]+bt[idx]; done[idx]=true; completed++;
+      executionOrder.push(pids[idx]); burstTimes.push(bt[idx]);
+    }
+    return {waiting:wt, turnaround:tat, response:rt, executionOrder, burstTimes, startTimes};
+  }
+  function priorityP(at,bt,pr,pids){
+    const n=at.length, wt=Array(n).fill(0), tat=Array(n).fill(0), rt=Array(n).fill(-1);
+    let rem=bt.slice(), time=0, completed=0, executionOrder=[], burstTimes=[], startTimes=[];
+    while(completed<n){
+      const priorityOrder = document.getElementById('priorityOrder').value; // "High" ya "Low"
+      let idx = -1;
+      let best = (priorityOrder === "High") ? -Infinity : Infinity;
+
+      for(let i=0;i<n;i++){
+          if(at[i]<=time && rem[i]>0){
+              if(priorityOrder==="High" && pr[i] > best){ best = pr[i]; idx = i; }
+              else if(priorityOrder==="Low" && pr[i] < best){ best = pr[i]; idx = i; }
+          }
+      }
+
+      if(idx==-1){ time++; continue; }
+      if(rt[idx]==-1) rt[idx]=time-at[idx];
+      startTimes.push(time);
+      rem[idx]--; time++;
+      executionOrder.push(pids[idx]); burstTimes.push(1);
+      if(rem[idx]==0){ completed++; wt[idx]=time-bt[idx]-at[idx]; tat[idx]=time-at[idx]; }
+    }
+    return {waiting:wt, turnaround:tat, response:rt, executionOrder, burstTimes, startTimes};
+  }
+</script>
+
+<!-- ===== Export functionality ===== -->
+<script>
+  function ensureLastResult(){
+    if(!window.lastResult){ alert("Run a scheduling simulation first to export results."); return false; }
+    return true;
+  }
+
+  // Excel export (SheetJS)
+  document.getElementById("downloadExcel").addEventListener("click", function(){
+    if(!ensureLastResult()) return;
+    const R = window.lastResult;
+
+    const wb = XLSX.utils.book_new();
+
+    // Input table sheet
+    const inputRows = [["PID","AT","BT","Priority"]];
+    for(let i=0;i<R.pids.length;i++){
+      inputRows.push([R.pids[i], R.at[i], R.bt[i], R.pr[i]]);
+    }
+    const wsInput = XLSX.utils.aoa_to_sheet(inputRows);
+    XLSX.utils.book_append_sheet(wb, wsInput, "Process_Input");
+
+    // Output table sheet
+    const outputRows = [["PID","AT","BT","WT","TAT","RT","Priority"]];
+    for(let i=0;i<R.pids.length;i++){
+      outputRows.push([R.pids[i], R.at[i], R.bt[i], R.waiting[i], R.turnaround[i], R.response[i], R.pr[i]]);
+    }
+    const wsOutput = XLSX.utils.aoa_to_sheet(outputRows);
+    XLSX.utils.book_append_sheet(wb, wsOutput, "Process_Output");
+
+    // Gantt timeline sheet (with start and end times, including idle)
+    const ganttRows = [["PID","Start","End","Duration"]];
+    // Build schedule from executionOrder, burstTimes, and startTimes, including idle
+    let schedule = R.executionOrder.map((pid, i) => ({
+      pid,
+      start: R.startTimes[i],
+      end: R.startTimes[i] + R.burstTimes[i]
+    }));
+    // Sort by start time
+    schedule.sort((a, b) => a.start - b.start);
+    let timeCursor = 0;
+    for (let i = 0; i < schedule.length; i++) {
+      const { pid, start, end } = schedule[i];
+      // Add idle if gap
+      if (start > timeCursor) {
+        ganttRows.push(["Idle", timeCursor, start, start - timeCursor]);
+        timeCursor = start;
+      }
+      ganttRows.push([pid, start, end, end - start]);
+      timeCursor = end;
+    }
+    const wsGantt = XLSX.utils.aoa_to_sheet(ganttRows);
+    XLSX.utils.book_append_sheet(wb, wsGantt, "Gantt_Timeline");
+
+    // Ready queue simple timeline
+    const readyRows = [["Step","PID"]];
+    for(let i=0;i<R.readyQueueTimeline.length;i++){
+      readyRows.push([i, R.readyQueueTimeline[i][0]]);
+    }
+    const wsReady = XLSX.utils.aoa_to_sheet(readyRows);
+    XLSX.utils.book_append_sheet(wb, wsReady, "Ready_Queue");
+
+    // Metrics sheet
+    const metricsRows = [["Metric","Value"], ["ATAT", R.metrics.ATAT], ["AWT", R.metrics.AWT], ["RT", R.metrics.RT], ["Algorithm", R.algo]];
+    if(R.timeQuantum) metricsRows.push(["Time Quantum", R.timeQuantum]);
+    if(R.priorityOrder) metricsRows.push(["Priority Order", R.priorityOrder]);
+    const wsMetrics = XLSX.utils.aoa_to_sheet(metricsRows);
+    XLSX.utils.book_append_sheet(wb, wsMetrics, "Metrics");
+
+    XLSX.writeFile(wb, "Schedy_Output.xlsx");
+  });
+
+  // PDF export (jsPDF + autotable)
+  document.getElementById("downloadPDF").addEventListener("click", async function(){
+    try {
+      if(!ensureLastResult()) return;
+      const R = window.lastResult;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p','pt');
+
+      // Set up attractive styling
+      doc.setFont("helvetica", "bold");
+      const margin = 40;
+      let y = 60;
+
+      // Header with gradient-like effect (simulated with text)
+      doc.setFontSize(20);
+      doc.setTextColor(255, 209, 102); // Gold color
+      doc.text("Schedy - CPU Scheduling Visualizer", margin, y);
+      y += 30;
+      doc.setFontSize(12);
+      doc.setTextColor(0, 0, 0);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Algorithm: ${R.algo}` + (R.timeQuantum ? ` | Time Quantum: ${R.timeQuantum}` : '') + (R.priorityOrder ? ` | Priority: ${R.priorityOrder}` : ''), margin, y);
+      y += 20;
+
+      // Output table as autoTable with attractive styling
+      const outHead = [["PID","AT","BT","WT","TAT","RT","Priority"]];
+      const outBody = [];
+      for(let i=0;i<R.pids.length;i++){
+        outBody.push([R.pids[i], R.at[i], R.bt[i], R.waiting[i], R.turnaround[i], R.response[i], R.pr[i]]);
+      }
+      doc.autoTable({
+        startY: y,
+        head: outHead,
+        body: outBody,
+        styles: {
+          fontSize: 10,
+          cellPadding: 6,
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          lineColor: [255, 209, 102],
+          lineWidth: 0.5
+        },
+        headStyles: {
+          fillColor: [255, 209, 102],
+          textColor: [0, 0, 0],
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: { fillColor: [240, 240, 240] },
+        theme: 'grid'
+      });
+      y = doc.lastAutoTable.finalY + 20;
+
+      // Gantt chart table (including idle) with styling
+      const ganttHead = [["PID","Start","End","Duration"]];
+      const ganttBody = [];
+      // Build schedule from executionOrder, burstTimes, and startTimes, including idle
+      let schedule = R.executionOrder.map((pid, i) => ({
+        pid,
+        start: R.startTimes[i],
+        end: R.startTimes[i] + R.burstTimes[i]
+      }));
+      // Sort by start time
+      schedule.sort((a, b) => a.start - b.start);
+      let timeCursor = 0;
+      for (let i = 0; i < schedule.length; i++) {
+        const { pid, start, end } = schedule[i];
+        // Add idle if gap
+        if (start > timeCursor) {
+          ganttBody.push(["Idle", timeCursor, start, start - timeCursor]);
+          timeCursor = start;
+        }
+        ganttBody.push([pid, start, end, end - start]);
+        timeCursor = end;
+      }
+      doc.autoTable({
+        startY: y,
+        head: ganttHead,
+        body: ganttBody,
+        styles: {
+          fontSize: 10,
+          cellPadding: 6,
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          lineColor: [102, 204, 255],
+          lineWidth: 0.5
+        },
+        headStyles: {
+          fillColor: [102, 204, 255],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: { fillColor: [240, 240, 240] },
+        theme: 'grid'
+      });
+      y = doc.lastAutoTable.finalY + 20;
+
+      // Ready queue (simple) with styling
+      const rqHead = [["Step","PID"]];
+      const rqBody = [];
+      for(let i=0;i<R.readyQueueTimeline.length;i++){
+        rqBody.push([i, R.readyQueueTimeline[i][0]]);
+      }
+      doc.autoTable({
+        startY: y,
+        head: rqHead,
+        body: rqBody,
+        styles: {
+          fontSize: 10,
+          cellPadding: 6,
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          lineColor: [255, 102, 102],
+          lineWidth: 0.5
+        },
+        headStyles: {
+          fillColor: [255, 102, 102],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: { fillColor: [240, 240, 240] },
+        theme: 'grid'
+      });
+      y = doc.lastAutoTable.finalY + 20;
+
+      // Metrics table with styling
+      const metricsHead = [["Metric", "Value"]];
+      const metricsBody = [
+        ["AWT", R.metrics.AWT],
+        ["ATAT", R.metrics.ATAT],
+        ["RT", R.metrics.RT]
+      ];
+      doc.autoTable({
+        startY: y,
+        head: metricsHead,
+        body: metricsBody,
+        styles: {
+          fontSize: 10,
+          cellPadding: 6,
+          fillColor: [255, 255, 255],
+          textColor: [0, 0, 0],
+          lineColor: [102, 255, 102],
+          lineWidth: 0.5
+        },
+        headStyles: {
+          fillColor: [102, 255, 102],
+          textColor: [0, 0, 0],
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: { fillColor: [240, 240, 240] },
+        theme: 'grid'
+      });
+      y = doc.lastAutoTable.finalY + 20;
+
+      // Add Formulas Used section with attractive styling
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(255, 102, 102);
+      doc.text("Formulas Used:", margin, y);
+      y += 20;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(11);
+      doc.setTextColor(0, 0, 0);
+      doc.text("WT = Waiting Time", margin, y);
+      y += 15;
+      doc.text("TAT = Turn Around Time", margin, y);
+      y += 15;
+      doc.text("RT = Response Time", margin, y);
+      y += 20;
+      doc.setFont("helvetica", "italic");
+      doc.text("WT = TAT - BT", margin, y);
+      y += 15;
+      doc.text("TAT = Completion Time - Arrival Time", margin, y);
+      y += 15;
+      doc.text("RT = First Response Time - Arrival Time", margin, y);
+
+      // Footer
+      doc.setFontSize(8);
+      doc.setTextColor(128, 128, 128);
+      doc.text("Generated by Schedy - CPU Scheduling Visualizer", margin, doc.internal.pageSize.height - 20);
+
+      // Use blob download to ensure it works in all environments
+      const pdfBlob = doc.output('blob');
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Schedy_Output.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch(e) {
+      alert("Error generating PDF: " + e.message);
+      console.error(e);
+    }
+  });
+  
+</script>
+<!-- Baaki HTML content -->
+
+
+</body>
+</html>
